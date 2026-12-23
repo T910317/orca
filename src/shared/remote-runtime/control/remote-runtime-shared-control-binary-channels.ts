@@ -3,7 +3,9 @@ import {
   decodeBinaryChannelFrame,
   encodeBinaryChannelFrame,
   isBinaryChannelKind,
-  MAX_CLIENT_CHANNEL_PAYLOAD_BYTES
+  MAX_CLIENT_CHANNEL_PAYLOAD_BYTES,
+  RELAYED_TERMINAL_END_KEEPS_CHANNEL_CAPABILITY,
+  TERMINAL_END_KEEPS_CHANNEL_CAPABILITY
 } from '../protocol/runtime-binary-channel'
 import type { SharedControlLogicalSubscription } from './remote-runtime-shared-control-types'
 
@@ -41,7 +43,12 @@ export class SharedControlBinaryChannels {
     }
     this.lastChannel += 1
     subscription.binaryChannel = this.lastChannel
-    subscription.channelCapabilities = stream.channelCapabilities
+    subscription.channelCapabilities = stream.channelCapabilities && [
+      ...stream.channelCapabilities,
+      subscription.executionHost
+        ? RELAYED_TERMINAL_END_KEEPS_CHANNEL_CAPABILITY
+        : TERMINAL_END_KEEPS_CHANNEL_CAPABILITY
+    ]
     subscription.idlePassive = stream.idlePassive
     this.owners.set(this.lastChannel, subscription.requestId)
   }

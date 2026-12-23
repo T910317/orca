@@ -1,5 +1,6 @@
 import { RELAY_REQUEST_NOT_FORWARDED } from '../../../shared/remote-runtime/relay/mobile-desktop-relay-contract'
 import { withRelayedHostedPageCapabilities } from '../../../shared/browser/runtime/page-hosting-runtime-capabilities'
+import { isEndResult } from '../../../shared/remote-runtime/control/remote-runtime-shared-control-protocol'
 import {
   readTerminalStreamFrameId,
   writeTerminalStreamFrameId
@@ -31,6 +32,7 @@ export class RelayedPhoneReplies {
       swallow: boolean
       redemption?: RelayRedemption
       method?: string
+      onBinaryChannel?: boolean
       browserScreencast?: () => boolean
       rewriteStatusResult?: (result: Record<string, unknown>) => boolean
       settle?: (reply: unknown) => void
@@ -49,6 +51,7 @@ export class RelayedPhoneReplies {
     requestId: string,
     options: {
       method?: string
+      onBinaryChannel?: boolean // its binary frames keep the host's stream ids, so its events do
       swallowReplies?: boolean
       browserScreencast?: () => boolean
       rewriteStatusResult?: (result: Record<string, unknown>) => boolean
@@ -71,6 +74,7 @@ export class RelayedPhoneReplies {
       redemption,
       swallow: false,
       method: options.method,
+      onBinaryChannel: options.onBinaryChannel,
       browserScreencast: options.browserScreencast,
       rewriteStatusResult: options.rewriteStatusResult
     })
@@ -219,12 +223,12 @@ export class RelayedPhoneReplies {
     if (parsed.ok === true && isRecord(result) && open.rewriteStatusResult?.(result)) {
       rewritten = true
     }
-    if (isRecord(result) && typeof result.streamId === 'number') {
+    if (!open.onBinaryChannel && isRecord(result) && typeof result.streamId === 'number') {
       result.streamId = this.desktopStreamId(result.streamId, open.hostStreamIds)
       rewritten = true
     }
     // Unsubscribe sends no end; cap retained streams until link closure.
-    if (parsed.streaming !== true || (isRecord(result) && result.type === 'end')) {
+    if (parsed.streaming !== true || isEndResult(result)) {
       this.finish(parsed.id, open.hostStreamIds)
     }
     if (open.swallow) {

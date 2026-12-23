@@ -34,7 +34,7 @@ import {
   RuntimeRpcStagedReplies,
   type AdmittedRpcRequest
 } from './runtime-rpc-staged-replies'
-import type { OpenedBinaryChannel } from './runtime-binary-channels'
+import { markChannelKeptOpen, type OpenedBinaryChannel } from './runtime-binary-channels'
 import { isEndResult } from '../../../../shared/remote-runtime/control/remote-runtime-shared-control-protocol'
 import {
   isBinaryChannelNumber,
@@ -204,10 +204,11 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
     // ends it there too), the client closes the channel, or the socket closes. A subscribe handler
     // returns once it registers, so its return is not the stream's end.
     const sendReply = (answer: RpcResponse): void => {
-      const response =
+      const viewed =
         device.view && answer.ok
           ? { ...answer, result: homeAnswerToView(answer.result, device.view) }
           : answer
+      const response = markChannelKeptOpen(viewed, channel)
       const whole = replyForRequest(JSON.stringify(response))
       if (!whole || !response.ok || !response.streaming || isEndResult(response.result)) {
         channel?.release()

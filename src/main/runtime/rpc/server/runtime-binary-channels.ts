@@ -4,8 +4,11 @@ import {
   encodeBinaryChannelFrame,
   isBinaryChannelKind,
   MAX_HOST_CHANNEL_PAYLOAD_BYTES,
-  MAX_OPEN_BINARY_CHANNELS
+  MAX_OPEN_BINARY_CHANNELS,
+  TERMINAL_END_KEEPS_CHANNEL_CAPABILITY
 } from '../../../../shared/remote-runtime/protocol/runtime-binary-channel'
+import { isTerminalEndResult } from '../../../../shared/remote-runtime/control/remote-runtime-shared-control-protocol'
+import type { RpcResponse } from '../core'
 import type { RpcBinarySender } from '../transports/rpc-binary-sender'
 import type { RuntimeCapability } from '../../../../shared/remote-runtime/protocol/protocol-version'
 import { RuntimeClientCapabilities } from '../callers/runtime-client-capabilities'
@@ -26,6 +29,18 @@ export type OpenedBinaryChannel = {
   capabilities: RuntimeClientCapabilities
   /** Releases the channel if this request opened it; a request that joined it leaves it open. */
   release: () => void
+}
+
+/** Marks one terminal's `end` when every hop keeps the channel for the terminals it still carries. */
+export function markChannelKeptOpen(
+  response: RpcResponse,
+  channel: OpenedBinaryChannel | null
+): RpcResponse {
+  return response.ok &&
+    isTerminalEndResult(response.result) &&
+    channel?.capabilities.current.includes(TERMINAL_END_KEEPS_CHANNEL_CAPABILITY)
+    ? { ...response, result: { ...response.result, channelOpen: true } }
+    : response
 }
 
 /**

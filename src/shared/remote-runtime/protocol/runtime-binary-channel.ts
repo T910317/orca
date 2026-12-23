@@ -14,6 +14,13 @@ import {
  */
 export const RUNTIME_BINARY_CHANNELS_CAPABILITY = 'rpc.binary-channels.v1' as const
 
+/** Declared per channel: one terminal's `end` leaves its shared channel open, marked `channelOpen`. */
+export const TERMINAL_END_KEEPS_CHANNEL_CAPABILITY = 'rpc.binary-channels.terminal-end.v1' as const
+/** What a relayed stream declares instead. The relay renames it once it keeps such a channel too;
+ *  an older relay passes it on as it is, so the host closes the channel as that relay does. */
+export const RELAYED_TERMINAL_END_KEEPS_CHANNEL_CAPABILITY =
+  'rpc.binary-channels.terminal-end.relayed.v1' as const
+
 /** The request field naming a subscription's channel; requests without it use the socket itself. */
 export const RUNTIME_BINARY_CHANNEL_REQUEST_FIELD = 'binaryChannel' as const
 

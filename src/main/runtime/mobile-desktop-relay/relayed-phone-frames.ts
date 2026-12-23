@@ -5,6 +5,10 @@ import {
   COMPRESSED_FRAMES_CLIENT_CAPABILITY,
   compressedFramesDisabled
 } from '../../../shared/remote-runtime/e2ee/paired-e2ee-compressed-frame'
+import {
+  RELAYED_TERMINAL_END_KEEPS_CHANNEL_CAPABILITY,
+  TERMINAL_END_KEEPS_CHANNEL_CAPABILITY
+} from '../../../shared/remote-runtime/protocol/runtime-binary-channel'
 import { AGENT_CLI_UPDATE_FINISH_EVENT_CLIENT_CAPABILITY } from '../../../shared/agent-launch/installation/agent-cli-update'
 import { RUNTIME_RPC_STAGED_REPLY_CLIENT_CAPABILITY } from '../../../shared/remote-runtime/rpc/runtime-rpc-staged-reply'
 import { IDLE_PASSIVE_CONTROL_CLIENT_CAPABILITY } from '../../../shared/remote-runtime/protocol/orcad-runtime-capabilities'
@@ -38,6 +42,13 @@ export function rewriteRelayedPhoneRequest(
   const forwarded = Object.fromEntries(
     Object.entries(parsed).filter(([field]) => !STRIPPED_ENVELOPE_FIELDS.has(field))
   )
+  if (Array.isArray(forwarded.binaryChannelCapabilities)) {
+    forwarded.binaryChannelCapabilities = forwarded.binaryChannelCapabilities.map((capability) =>
+      capability === RELAYED_TERMINAL_END_KEEPS_CHANNEL_CAPABILITY
+        ? TERMINAL_END_KEEPS_CHANNEL_CAPABILITY
+        : capability
+    )
+  }
   return JSON.stringify(requestId === undefined ? forwarded : { ...forwarded, id: requestId })
 }
 

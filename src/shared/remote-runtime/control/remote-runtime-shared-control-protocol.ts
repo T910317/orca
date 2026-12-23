@@ -14,9 +14,26 @@ export function getSubscriptionId(result: unknown): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null
 }
 
+/** Whether a reply ends its request. One terminal's `end` on a channel kept open does not. */
 export function isEndResult(result: unknown): boolean {
   return (
-    typeof result === 'object' && result !== null && (result as { type?: unknown }).type === 'end'
+    typeof result === 'object' &&
+    result !== null &&
+    'type' in result &&
+    result.type === 'end' &&
+    !('channelOpen' in result && result.channelOpen === true)
+  )
+}
+
+/** One terminal's `end`, on a request that carries many. */
+export function isTerminalEndResult(result: unknown): result is { type: 'end'; streamId: number } {
+  return (
+    typeof result === 'object' &&
+    result !== null &&
+    'type' in result &&
+    result.type === 'end' &&
+    'streamId' in result &&
+    typeof result.streamId === 'number'
   )
 }
 
